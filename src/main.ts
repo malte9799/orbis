@@ -1,4 +1,5 @@
 import 'maplibre-gl/dist/maplibre-gl.css';
+import { showMapsNotice } from './mapsnotice';
 import './styles';
 import './hud/hud.css';
 import './inspector/inspector.css';
@@ -173,6 +174,7 @@ function route() {
     const fromSpace = params.get('from') === 'space';
     const zoomP = parseFloat(params.get('zoom') ?? '');
     const jump = params.get('jump') === '1';
+    if (active !== 'globe') showMapsNotice();
     globe.activate(hasPos ? { lat, lon, zoom: Number.isFinite(zoomP) ? zoomP : fromSpace ? 2.2 : 6, fromSpace, jump } : undefined);
   } else if (!forecastLoaded || active !== 'forecast') {
     forecastLoaded = true;
