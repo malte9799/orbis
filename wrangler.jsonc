@@ -1,5 +1,5 @@
-// Assets-only Worker: serves the Vite build at https://maltee.dev/orbis/ (see README "Hosting maltee.dev/orbis").
-// `scripts/cf-stage.sh` copies dist/ to dist-cf/orbis/ so that the URL path /orbis/... maps to files.
+// Assets-only Worker: serves the redirect pages at https://maltee.dev/orbis/ (the app is retired).
+// `scripts/stage-redirect.sh` writes them to dist-cf/orbis/ so that the URL path /orbis/... maps to files.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "orbis-site",
@@ -9,10 +9,10 @@
     "directory": "./dist-cf",
     // /orbis -> /orbis/ (redirect), /orbis/ -> orbis/index.html
     "html_handling": "auto-trailing-slash",
-    // single index.html with hash routing (#/karte …): unknown paths are real 404s, not index.html
-    "not_found_handling": "none"
+    // unknown paths (old previews, files) get orbis/404.html, which redirects too
+    "not_found_handling": "404-page"
   },
   "routes": [{ "pattern": "maltee.dev/orbis*", "zone_name": "maltee.dev" }],
   "workers_dev": true,
-  "preview_urls": true
+  "preview_urls": false
 }

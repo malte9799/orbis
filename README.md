@@ -1,3 +1,8 @@
+> **Abgeschaltet (Dezember 2026).** Diese App wird nicht mehr veröffentlicht; die alten Adressen leiten auf
+> [maps.maltee.dev](https://maps.maltee.dev), [wetter.maltee.dev](https://wetter.maltee.dev) und
+> [bahn.maltee.dev](https://bahn.maltee.dev) weiter (`redirect/`, `.github/workflows/redirect.yml`).
+> Alles Folgende beschreibt den alten Stand.
+
 <div align="center">
 
 <img src="docs/banner.svg" alt="Orbis – Wetter · Erde · All" width="100%">

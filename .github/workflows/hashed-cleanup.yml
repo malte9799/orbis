@@ -1,0 +1,50 @@
+name: Delete hashed asset copies
+
+# One-off after retiring the app. Default is a dry run: the lists are attached to the run as an artifact.
+
+on:
+  workflow_dispatch:
+    inputs:
+      delete:
+        description: Wirklich löschen (sonst nur die Liste erstellen)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      R2_BUCKET: ${{ vars.ASSETS_BUCKET }}
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+      AWS_DEFAULT_REGION: auto
+    steps:
+      - uses: actions/checkout@v7
+      - name: List
+        run: |
+          aws s3api list-objects-v2 --bucket "$R2_BUCKET" --endpoint-url "https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com" --output json > listing.json
+          mkdir lists
+          node scripts/hashed-duplicates.mjs listing.json lists/delete.txt lists/kept-orphans.txt | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lists
+          path: lists
+      - name: Delete
+        if: inputs.delete
+        run: |
+          # 1000 keys per request is the S3 limit
+          split -l 1000 lists/delete.txt batch-
+          for f in batch-*; do
+            [ -e "$f" ] || continue
+            jq -R . "$f" | jq -s '{Objects: map({Key: .}), Quiet: true}' > del.json
+            aws s3api delete-objects --bucket "$R2_BUCKET" --endpoint-url "https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com" --delete file://del.json > result.json
+            if [ -s result.json ] && [ "$(jq '.Errors | length' result.json)" -gt 0 ]; then cat result.json; exit 1; fi
+          done
+          echo "deleted: $(wc -l < lists/delete.txt) files" | tee -a "$GITHUB_STEP_SUMMARY"
